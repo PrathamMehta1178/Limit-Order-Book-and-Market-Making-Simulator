@@ -18,7 +18,7 @@ This fall at a club's final interview, we simulated a market with a deck of card
 - Prices are stored internally as integer cents so floating-point rounding never affects matching.
 
 ![System diagram](Flowchart.png)
-
+ 
 ### Project structure
 
 ```
