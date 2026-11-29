@@ -26,6 +26,7 @@ This fall at a club's final interview, we simulated a market with a deck of card
 ├── lob/
 │   ├── models.py           # Order and Trade dataclasses
 │   ├── order_book.py       # order book, matching engine, cancel
+│   ├── stats.py            # trade analytics (volume, VWAP, high/low)
 │   └── trade_log.py        # appends trades to trades.csv
 ├── tests/
 │   ├── test_order_book.py  # matching, priority, partial fills, cancel
@@ -83,6 +84,7 @@ This fall at a club's final interview, we simulated a market with a deck of card
 | `sell <price> <qty>` | `sell 101 5` | Place a sell order |
 | `cancel <id>` | `cancel 3` | Cancel a resting order |
 | `view` | `view` | Show the order book |
+| `stats` | `stats` | Show trade statistics and the current spread |
 | `help` | `help` | List commands |
 | `quit` | `quit` | Exit |
 
@@ -136,6 +138,22 @@ timestamp,buy_order_id,sell_order_id,price,quantity
 
 Bad input such as `buy abc 5` or `sell 100` prints an error message, and the program keeps running.
 
+### Trade statistics
+
+Running `stats` right after the `buy 101 8` in the session above (before the cancel) summarizes the trades and shows the current spread:
+
+```
+> stats
+Trades:      2
+Volume:      8 shares
+Last price:  101.00
+High / Low:  101.00 / 100.00
+VWAP:        100.38
+Spread:      1.50  (bid 99.50 / ask 101.00)
+```
+
+VWAP (volume-weighted average price) is the total dollars traded divided by total shares traded: (5 × $100 + 3 × $101) / 8 = $100.38.
+
 ## Roadmap
 
 ### MVP (completed)
@@ -151,13 +169,15 @@ Bad input such as `buy abc 5` or `sell 100` prints an error message, and the pro
 - [x] Test suite (16 pytest tests)
 - [x] Update the system diagram to match the final code (the original logged trades only on a full fill and matched only once per order)
 
+### V2 features (Schedule quadrant)
+- [x] Trade analytics: `stats` command showing trade count, volume, last price, high/low, VWAP, and the current spread (built on the `feature/trade-stats` branch)
+
 ### Future plans
 - [ ] Automated traders that send randomized orders so the market moves on its own
 - [ ] Market-making bot that continuously quotes a bid and an ask around the mid price
 - [ ] Track the bot's inventory and profit/loss
-- [ ] Analytics on trade history with matplotlib charts
+- [ ] Charts of trade history with matplotlib
 
 ## Demo
 
-Video walkthrough: 
-
+Video walkthrough:

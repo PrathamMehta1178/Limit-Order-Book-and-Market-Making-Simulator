@@ -3,6 +3,7 @@ from rich.table import Table
 
 from lob.models import Order
 from lob.order_book import OrderBook
+from lob.stats import compute_stats
 from lob.trade_log import log_trades
 
 console = Console()
@@ -13,6 +14,7 @@ HELP = """[bold]Commands[/bold]
   sell <price> <qty>   place a sell order  e.g. sell 101 5
   cancel <id>          cancel a resting order
   view                 show the order book
+  stats                show trade statistics for this session
   help                 show this message
   quit                 exit"""
 
@@ -55,7 +57,7 @@ def show_book(book: OrderBook) -> None:
     console.print(table)
 
 
-def place_order(book: OrderBook, side: str, args: list[str]) -> None:
+def place_order(book: OrderBook, side: str, args: list[str]) -> list:
     if len(args) != 2:
         raise ValueError(f"usage: {side} <price> <qty>")
     order = Order(side, to_cents(args[0]), int(args[1]))
@@ -72,6 +74,7 @@ def place_order(book: OrderBook, side: str, args: list[str]) -> None:
         )
     if order.quantity > 0:
         console.print(f"  {order.quantity} resting in the book")
+    return trades
 
 
 def cancel_order(book: OrderBook, args: list[str]) -> None:
@@ -84,8 +87,31 @@ def cancel_order(book: OrderBook, args: list[str]) -> None:
         console.print(f"[red]No resting order #{order_id}[/red]")
 
 
+def show_stats(book: OrderBook, trades: list) -> None:
+    """Print a summary of this session's trades plus the current spread."""
+    s = compute_stats(trades)
+    if s.count == 0:
+        console.print("[dim]No trades yet.[/dim]")
+    else:
+        console.print(f"Trades:      {s.count}")
+        console.print(f"Volume:      {s.volume} shares")
+        console.print(f"Last price:  {dollars(s.last_price)}")
+        console.print(f"High / Low:  {dollars(s.high)} / {dollars(s.low)}")
+        console.print(f"VWAP:        {dollars(s.vwap)}")
+
+    bid, ask = book.best_bid(), book.best_ask()
+    if bid and ask:
+        console.print(
+            f"Spread:      {dollars(ask.price - bid.price)}  "
+            f"(bid {dollars(bid.price)} / ask {dollars(ask.price)})"
+        )
+    else:
+        console.print("Spread:      n/a (need both a bid and an ask)")
+
+
 def main() -> None:
     book = OrderBook()
+    session_trades = []  # every trade this session, for stats
     console.print("[bold]Limit Order Book Simulator[/bold]  (type 'help' for commands)")
 
     while True:
@@ -100,11 +126,13 @@ def main() -> None:
 
         try:
             if command in ("buy", "sell"):
-                place_order(book, command, args)
+                session_trades.extend(place_order(book, command, args))
             elif command == "cancel":
                 cancel_order(book, args)
             elif command == "view":
                 show_book(book)
+            elif command == "stats":
+                show_stats(book, session_trades)
             elif command == "help":
                 console.print(HELP)
             elif command in ("quit", "exit"):
