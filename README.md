@@ -180,4 +180,4 @@ VWAP (volume-weighted average price) is the total dollars traded divided by tota
 
 ## Demo
 
-Video walkthrough:
+Video walkthrough: [link](https://youtu.be/SbfbUKbGwww)
